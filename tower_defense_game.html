@@ -447,7 +447,7 @@
         }
 
         class Enemy {
-            constructor(type, side) {
+            constructor(type, spawnDirection) {
                 this.type = type;
                 const config = ENEMY_TYPES[type];
                 this.color = config.color;
@@ -460,27 +460,65 @@
                 this.score = config.score;
                 this.damage = config.damage;
                 
-                this.side = side;
-                this.x = side === 'left' ? -this.size : CONFIG.canvasWidth + this.size;
-                this.y = randomRange(CONFIG.groundY - 100, CONFIG.groundY - 10);
+                this.spawnDirection = spawnDirection;
+                this.setSpawnPosition();
                 
                 this.targetX = CONFIG.turretX;
+                this.targetY = CONFIG.turretY;
                 this.wobble = randomRange(0, Math.PI * 2);
                 this.wobbleSpeed = randomRange(0.05, 0.1);
                 this.alive = true;
                 this.hitFlash = 0;
             }
 
+            setSpawnPosition() {
+                const padding = this.size + 50;
+                
+                switch(this.spawnDirection) {
+                    case 'left':
+                        this.x = -padding;
+                        this.y = randomRange(100, CONFIG.groundY - 50);
+                        break;
+                    case 'right':
+                        this.x = CONFIG.canvasWidth + padding;
+                        this.y = randomRange(100, CONFIG.groundY - 50);
+                        break;
+                    case 'top':
+                        this.x = randomRange(100, CONFIG.canvasWidth - 100);
+                        this.y = -padding;
+                        break;
+                    case 'top-left':
+                        this.x = -padding;
+                        this.y = -padding;
+                        break;
+                    case 'top-right':
+                        this.x = CONFIG.canvasWidth + padding;
+                        this.y = -padding;
+                        break;
+                    default:
+                        this.x = -padding;
+                        this.y = randomRange(100, CONFIG.groundY - 50);
+                }
+            }
+
             update() {
                 this.wobble += this.wobbleSpeed;
-                const wobbleY = Math.sin(this.wobble) * 0.5;
                 
                 const dx = this.targetX - this.x;
-                const direction = dx > 0 ? 1 : -1;
+                const dy = this.targetY - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
                 
-                const speedMultiplier = 1 + (gameState.wave - 1) * 0.05;
-                this.x += direction * this.speed * speedMultiplier;
-                this.y += wobbleY;
+                if (dist > 0) {
+                    const speedMultiplier = 1 + (gameState.wave - 1) * 0.05;
+                    const actualSpeed = this.speed * speedMultiplier;
+                    
+                    const wobbleOffset = Math.sin(this.wobble) * 0.3;
+                    const perpX = -dy / dist;
+                    const perpY = dx / dist;
+                    
+                    this.x += (dx / dist) * actualSpeed + perpX * wobbleOffset;
+                    this.y += (dy / dist) * actualSpeed + perpY * wobbleOffset;
+                }
 
                 if (distance(this.x, this.y, CONFIG.turretX, CONFIG.turretY) < this.size + 40) {
                     this.alive = false;
@@ -832,12 +870,16 @@
             if (wave >= 3) types.push('tank');
             if (wave >= 5) types.push('elite');
 
+            const directions = ['left', 'right'];
+            if (wave >= 3) directions.push('top');
+            if (wave >= 5) directions.push('top-left', 'top-right');
+
             for (let i = 0; i < enemyCount; i++) {
                 const type = types[Math.floor(Math.random() * types.length)];
-                const side = Math.random() < 0.5 ? 'left' : 'right';
+                const spawnDirection = directions[Math.floor(Math.random() * directions.length)];
                 enemies.push({
                     type: type,
-                    side: side,
+                    side: spawnDirection,
                     delay: i * randomRange(500, 1000)
                 });
             }
