@@ -485,6 +485,7 @@
                 if (distance(this.x, this.y, CONFIG.turretX, CONFIG.turretY) < this.size + 40) {
                     this.alive = false;
                     gameState.health -= this.damage;
+                    gameState.enemiesRemaining--;
                     createExplosion(this.x, this.y, this.color, 15);
                     
                     if (gameState.health <= 0) {
